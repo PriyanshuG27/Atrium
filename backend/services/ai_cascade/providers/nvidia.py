@@ -1,5 +1,7 @@
+import asyncio
 import logging
 from typing import List, Dict, Optional, Set
+import httpx
 from backend.config import settings
 from backend.services.http_client import get_http_client
 from backend.services.ai_cascade.providers.base import BaseProvider, ProviderCapability
@@ -40,7 +42,7 @@ class NvidiaProvider(BaseProvider):
             provider_cfg = cascade_settings.get_provider_config(self.provider_name)
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-            target_model = models[0] if models else "deepseek-ai/deepseek-v4.1-flash"
+            target_model = models[0] if models else "nvidia/nemotron-3.5-bolt-e4b"
 
         payload = {
             "model": target_model,
@@ -62,13 +64,14 @@ class NvidiaProvider(BaseProvider):
             else:
                 logger.warning("NVIDIA NIM call failed with status %d: %s", resp.status_code, resp.text)
                 raise ProviderError(f"NVIDIA API error {resp.status_code}: {resp.text}")
-        except (RateLimitExceededError, ProviderError):
+        except (RateLimitExceededError, ProviderError, CascadeTimeoutError):
             raise
         except Exception as e:
-            logger.warning("NVIDIA NIM call failed with exception: %s", e)
-            if "timeout" in str(e).lower():
+            err_msg = repr(e) if not str(e) else str(e)
+            logger.warning("NVIDIA NIM call failed with exception: %s", err_msg)
+            if isinstance(e, (httpx.TimeoutException, asyncio.TimeoutError)) or "timeout" in err_msg.lower():
                 raise CascadeTimeoutError(f"NVIDIA timeout for {target_model}")
-            raise ProviderError(f"NVIDIA connection error: {e}")
+            raise ProviderError(f"NVIDIA connection error: {err_msg}")
         return None
 
     async def caption_image(
@@ -156,11 +159,12 @@ class NvidiaProvider(BaseProvider):
             else:
                 logger.warning("NVIDIA NIM call failed with status %d: %s", resp.status_code, resp.text)
                 raise ProviderError(f"NVIDIA API error {resp.status_code}: {resp.text}")
-        except (RateLimitExceededError, ProviderError):
+        except (RateLimitExceededError, ProviderError, CascadeTimeoutError):
             raise
         except Exception as e:
-            logger.warning("NVIDIA NIM call failed with exception: %s", e)
-            if "timeout" in str(e).lower():
+            err_msg = repr(e) if not str(e) else str(e)
+            logger.warning("NVIDIA NIM call failed with exception: %s", err_msg)
+            if isinstance(e, (httpx.TimeoutException, asyncio.TimeoutError)) or "timeout" in err_msg.lower():
                 raise CascadeTimeoutError(f"NVIDIA timeout for {target_model}")
-            raise ProviderError(f"NVIDIA connection error: {e}")
+            raise ProviderError(f"NVIDIA connection error: {err_msg}")
         return None

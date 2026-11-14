@@ -124,23 +124,23 @@ DEFAULT_MODELS = [
     ),
     # Nvidia NIM
     ModelMetadata(
-        model_id="deepseek-ai/deepseek-v4.1-flash",
+        model_id="nvidia/nemotron-3.5-bolt-e4b",
         provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.VISION},
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
         context_window=131072,
-        max_output_tokens=8192,
+        max_output_tokens=4096,
         latency_class="low"
     ),
     ModelMetadata(
-        model_id="mistralai/mistral-large-4-1t-a52b",
+        model_id="meta/llama-3.3-70b-instruct",
         provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.VISION},
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
         context_window=131072,
-        max_output_tokens=8192,
+        max_output_tokens=4096,
         latency_class="medium"
     ),
     ModelMetadata(
-        model_id="nvidia/nemotron-3.5-bolt-e4b",
+        model_id="meta/llama-3.1-8b-instruct",
         provider_name="nvidia",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
         context_window=131072,

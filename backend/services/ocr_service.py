@@ -294,7 +294,6 @@ async def perform_nvidia_ocr(image_bytes: bytes, api_key: str) -> Optional[str]:
         models = [
             "nvidia/nemotron-3.5-parse",
             "nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "deepseek-ai/deepseek-v4.1-flash",
             "nvidia/cosmos3-nano-reasoner"
         ]
     

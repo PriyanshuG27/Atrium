@@ -26,19 +26,19 @@ providers:
   nvidia:
     enabled: true
     priority: 1
-    timeout: 20
+    timeout: 10
     retries: 1
     cooldown: 60
     circuit_threshold: 3
     health_check_interval: 30
     models:
-      deepseek-ai/deepseek-v4.1-flash:
-        status: active
-        replacement: mistralai/mistral-large-4-1t-a52b
-      mistralai/mistral-large-4-1t-a52b:
-        status: active
-        replacement: nvidia/nemotron-3.5-bolt-e4b
       nvidia/nemotron-3.5-bolt-e4b:
+        status: active
+        replacement: meta/llama-3.3-70b-instruct
+      meta/llama-3.3-70b-instruct:
+        status: active
+        replacement: meta/llama-3.1-8b-instruct
+      meta/llama-3.1-8b-instruct:
         status: active
         replacement: none
       nvidia/nemotron-3.5-parse:

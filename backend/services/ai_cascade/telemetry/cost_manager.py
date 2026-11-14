@@ -91,6 +91,18 @@ MODEL_PRICING: Dict[str, Dict[str, float]] = {
     },
     
     # Nvidia NIM
+    "nvidia/nemotron-3.5-bolt-e4b": {
+        "input_cost_per_1m": 0.20,
+        "output_cost_per_1m": 0.40,
+    },
+    "meta/llama-3.3-70b-instruct": {
+        "input_cost_per_1m": 0.70,
+        "output_cost_per_1m": 0.90,
+    },
+    "meta/llama-3.1-8b-instruct": {
+        "input_cost_per_1m": 0.15,
+        "output_cost_per_1m": 0.20,
+    },
     "deepseek-ai/deepseek-v4.1-flash": {
         "input_cost_per_1m": 0.14,
         "output_cost_per_1m": 0.28,
@@ -98,10 +110,6 @@ MODEL_PRICING: Dict[str, Dict[str, float]] = {
     "mistralai/mistral-large-4-1t-a52b": {
         "input_cost_per_1m": 0.50,
         "output_cost_per_1m": 1.50,
-    },
-    "nvidia/nemotron-3.5-bolt-e4b": {
-        "input_cost_per_1m": 0.20,
-        "output_cost_per_1m": 0.40,
     },
     "google/gemma-4-31b-it": {
         "input_cost_per_1m": 0.20,
