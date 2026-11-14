@@ -1,6 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from datetime import datetime, timezone
+from contextlib import asynccontextmanager
 try:
     import spacy
     HAS_SPACY = True
@@ -107,3 +108,47 @@ async def test_hybrid_search_context_expansion():
         # Verify safety cap (40 words) is respected
         word_count = len(expanded.split())
         assert word_count <= 40
+
+@pytest.mark.anyio
+async def test_hybrid_search_context_expansion_with_none_db():
+    """Verify that hybrid_search functions properly when db=None (production mode), using get_db_scope without raising AttributeError."""
+    now = datetime.now(timezone.utc)
+    mock_rows = [
+        (101, "FastAPI guide", "FastAPI web dev", "text", "http://example.com", ["web"], now, 0.85, None, "Sentence three matched child chunk here.", 12)
+    ]
+    mock_sibling_rows = [
+        (101, 10, "Sentence one context prefix."),
+        (101, 11, "Sentence two context prefix."),
+        (101, 12, "Sentence three matched child chunk here."),
+        (101, 13, "Sentence four context suffix."),
+        (101, 14, "Sentence five context suffix.")
+    ]
+
+    mock_cursor = MagicMock()
+    mock_cursor.execute = AsyncMock()
+    mock_cursor.fetchall = AsyncMock(side_effect=[mock_rows, mock_sibling_rows])
+
+    mock_conn = MagicMock()
+    mock_conn.cursor = MagicMock(return_value=AsyncMock(__aenter__=AsyncMock(return_value=mock_cursor)))
+
+    @asynccontextmanager
+    async def mock_get_conn():
+        yield mock_conn
+
+    with patch("backend.services.search_service.embed_text", new=AsyncMock(return_value=[0.1]*384)), \
+         patch("backend.db.connection.get_connection", side_effect=mock_get_conn), \
+         patch.object(settings, "ENABLE_RERANKING", False), \
+         patch.object(settings, "PARENT_TARGET_WORDS", 30), \
+         patch.object(settings, "MAX_EXPANDED_WORDS", 40):
+
+        # Calling hybrid_search with db=None (as occurs in production in /api/search)
+        results = await hybrid_search("query text", 42, None)
+
+        assert len(results) == 1
+        winner = results[0]
+        assert winner["matched_chunk_text"] == "Sentence three matched child chunk here."
+        assert "expanded_context" in winner
+        assert "Sentence three matched child chunk" in winner["expanded_context"]
+        assert "Sentence two context" in winner["expanded_context"]
+        assert "Sentence four context" in winner["expanded_context"]
+

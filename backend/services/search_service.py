@@ -603,9 +603,12 @@ async def hybrid_search(
     sibling_chunks = defaultdict(list)
     if sql_coords:
         values_placeholders = ", ".join(f"(%s::int, %s::int)" for _ in sql_coords)
+        winner_ids = [w["id"] for w in winners]
+        winner_placeholders = ", ".join("%s::int" for _ in winner_ids)
         flat_params = []
         for item_id, s_idx in sql_coords:
             flat_params.extend([item_id, s_idx])
+        flat_params.extend(winner_ids)
             
         sibling_query = f"""
             WITH target_chunks(item_id, chunk_index) AS (
@@ -614,7 +617,7 @@ async def hybrid_search(
             latest_versions AS (
                 SELECT item_id, MAX(chunk_version) AS max_v
                 FROM item_chunks
-                WHERE item_id IN ({", ".join(str(w["id"]) for w in winners)})
+                WHERE item_id IN ({winner_placeholders})
                 GROUP BY item_id
             )
             SELECT c.item_id, c.chunk_index, c.chunk_text
@@ -623,11 +626,12 @@ async def hybrid_search(
             JOIN latest_versions lv ON c.item_id = lv.item_id AND c.chunk_version = lv.max_v
             ORDER BY c.item_id, c.chunk_index;
         """
-        async with db.cursor() as cur:
-            await cur.execute(sibling_query, flat_params)
-            sibling_rows = await cur.fetchall()
-            for s_row in sibling_rows:
-                sibling_chunks[s_row[0]].append((s_row[1], s_row[2]))
+        async with get_db_scope(db) as conn:
+            async with conn.cursor() as cur:
+                await cur.execute(sibling_query, tuple(flat_params))
+                sibling_rows = await cur.fetchall()
+                for s_row in sibling_rows:
+                    sibling_chunks[s_row[0]].append((s_row[1], s_row[2]))
 
     # Perform adaptive outward context expansion on sentences using spaCy
     from backend.services.nlp import get_spacy_sentencizer
