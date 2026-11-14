@@ -50,7 +50,7 @@ class GeminiProvider(BaseProvider):
             provider_cfg = cascade_settings.get_provider_config(self.provider_name)
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-            target_model = models[0] if models else "gemini-1.5-flash"
+            target_model = models[0] if models else "gemini-3.5-flash-lite"
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={settings.GEMINI_API_KEY}"
         
@@ -116,7 +116,7 @@ class GeminiProvider(BaseProvider):
         provider_cfg = cascade_settings.get_provider_config(self.provider_name)
         cfg_models = provider_cfg.get("models", {})
         models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-        target_model = models[0] if models else "gemini-1.5-flash"
+        target_model = models[0] if models else "gemini-3.5-flash-lite"
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={settings.GEMINI_API_KEY}"
         base64_audio = base64.b64encode(audio_bytes).decode("utf-8")
@@ -177,7 +177,7 @@ class GeminiProvider(BaseProvider):
             provider_cfg = cascade_settings.get_provider_config(self.provider_name)
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-            target_model = models[0] if models else "gemini-1.5-flash"
+            target_model = models[0] if models else "gemini-3.5-flash-lite"
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={settings.GEMINI_API_KEY}"
         base64_image = base64.b64encode(image_bytes).decode("utf-8")

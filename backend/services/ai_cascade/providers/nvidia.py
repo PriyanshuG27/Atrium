@@ -40,7 +40,7 @@ class NvidiaProvider(BaseProvider):
             provider_cfg = cascade_settings.get_provider_config(self.provider_name)
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-            target_model = models[0] if models else "meta/llama3-70b-instruct"
+            target_model = models[0] if models else "deepseek-ai/deepseek-v4.1-flash"
 
         payload = {
             "model": target_model,
@@ -97,7 +97,7 @@ class NvidiaProvider(BaseProvider):
                             active_models.append(m)
                     except ValueError:
                         continue
-            target_model = active_models[0] if active_models else "nvidia/nemotron-nano-12b-v2-vl"
+            target_model = active_models[0] if active_models else "nvidia/nemotron-3.5-parse"
 
         url = "https://integrate.api.nvidia.com/v1/chat/completions"
         headers = {

@@ -44,9 +44,36 @@ class SummaryValidator(BaseValidator):
 class RAGValidator(BaseValidator):
     def parse_json(self, raw_text: str) -> Dict[str, Any]:
         try:
-            return super().parse_json(raw_text)
+            res = super().parse_json(raw_text)
+            if not isinstance(res, dict):
+                return {"answer": str(raw_text).strip(), "context_used": []}
+            return res
         except Exception:
             return {"answer": raw_text.strip(), "context_used": []}
+
+    def auto_repair(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(data, dict):
+            return {"answer": str(data).strip(), "context_used": []}
+
+        # Check common aliases if "answer" is missing or empty
+        if not data.get("answer"):
+            for alias in ["summary", "rag_overview", "response", "result", "text", "content", "synthesis", "output", "message", "explanation"]:
+                val = data.get(alias)
+                if val and isinstance(val, str) and val.strip():
+                    data["answer"] = val.strip()
+                    break
+
+        # Fallback to any non-empty string value if still missing
+        if not data.get("answer"):
+            for k, v in data.items():
+                if isinstance(v, str) and len(v.strip()) > 0 and k != "context_used":
+                    data["answer"] = v.strip()
+                    break
+
+        if "context_used" not in data or not isinstance(data["context_used"], list):
+            data["context_used"] = []
+
+        return data
 
     def validate(self, output: Dict[str, Any]) -> bool:
         try:

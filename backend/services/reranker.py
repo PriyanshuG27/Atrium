@@ -16,6 +16,9 @@ class BaseReranker(ABC):
 
 
 class FastEmbedReranker(BaseReranker):
+    _remote_failed_until: float = 0.0
+    _fastembed_available: Optional[bool] = None
+
     def __init__(self):
         import threading
         self._model = None
@@ -104,15 +107,30 @@ class FastEmbedReranker(BaseReranker):
             passages = [self._select_passage(doc) for doc in documents]
             provider = getattr(settings, "RERANKER_PROVIDER", "local")
             if provider == "remote":
-                try:
-                    from backend.services.remote_ai_client import generate_remote_rerank
-                    scores = await generate_remote_rerank(query, passages)
-                except Exception as e:
-                    logger.error("Remote reranking failed. Falling back to local reranker.", exc_info=True)
+                if time.time() < self._remote_failed_until:
                     provider = "local"
+                else:
+                    try:
+                        from backend.services.remote_ai_client import generate_remote_rerank
+                        scores = await generate_remote_rerank(query, passages)
+                    except Exception as e:
+                        logger.error("Remote reranking failed. Falling back to local reranker.", exc_info=True)
+                        self._remote_failed_until = time.time() + 300.0  # 5 min cooldown
+                        provider = "local"
             
             if provider == "local":
-                model = await asyncio.to_thread(self._get_model)
+                if self._fastembed_available is False:
+                    # FastEmbed not installed in this environment; return candidates directly
+                    return documents[:settings.RERANK_TOP_N]
+
+                try:
+                    model = await asyncio.to_thread(self._get_model)
+                    self._fastembed_available = True
+                except (ImportError, ModuleNotFoundError) as mod_err:
+                    logger.warning("FastEmbed not available (%s). Falling back to original RRF ranks.", mod_err)
+                    self._fastembed_available = False
+                    return documents[:settings.RERANK_TOP_N]
+
                 # Run local ONNX cross-encoder model inside a thread executor to keep event loop unblocked
                 # Wrapped in a strict timeout boundary
                 scores_iterable = await asyncio.wait_for(

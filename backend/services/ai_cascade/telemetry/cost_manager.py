@@ -47,6 +47,10 @@ async def cost_tracking_context(
 # Rates in USD. Tokens are priced per 1,000,000. Audio is priced per minute.
 MODEL_PRICING: Dict[str, Dict[str, float]] = {
     # Gemini Models
+    "gemini-3.5-flash-lite": {
+        "input_cost_per_1m": 0.075,
+        "output_cost_per_1m": 0.30,
+    },
     "gemini-3.1-flash-lite": {
         "input_cost_per_1m": 0.075,
         "output_cost_per_1m": 0.30,
@@ -87,19 +91,35 @@ MODEL_PRICING: Dict[str, Dict[str, float]] = {
     },
     
     # Nvidia NIM
+    "deepseek-ai/deepseek-v4.1-flash": {
+        "input_cost_per_1m": 0.14,
+        "output_cost_per_1m": 0.28,
+    },
+    "mistralai/mistral-large-4-1t-a52b": {
+        "input_cost_per_1m": 0.50,
+        "output_cost_per_1m": 1.50,
+    },
+    "nvidia/nemotron-3.5-bolt-e4b": {
+        "input_cost_per_1m": 0.20,
+        "output_cost_per_1m": 0.40,
+    },
+    "google/gemma-4-31b-it": {
+        "input_cost_per_1m": 0.20,
+        "output_cost_per_1m": 0.40,
+    },
+    "moonshotai/kimi-k3.1-pro": {
+        "input_cost_per_1m": 0.60,
+        "output_cost_per_1m": 1.20,
+    },
+    "nvidia/nemotron-3.5-parse": {
+        "input_cost_per_1m": 0.20,
+        "output_cost_per_1m": 0.20,
+    },
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+        "input_cost_per_1m": 0.50,
+        "output_cost_per_1m": 1.00,
+    },
     "meta/llama3-70b-instruct": {
-        "input_cost_per_1m": 0.70,
-        "output_cost_per_1m": 0.90,
-    },
-    "qwen/qwen3-next-80b-a3b": {
-        "input_cost_per_1m": 0.70,
-        "output_cost_per_1m": 0.90,
-    },
-    "deepseek/deepseek-v4-pro": {
-        "input_cost_per_1m": 0.70,
-        "output_cost_per_1m": 0.90,
-    },
-    "nvidia/gpt-oss-120b": {
         "input_cost_per_1m": 0.70,
         "output_cost_per_1m": 0.90,
     },
@@ -125,7 +145,7 @@ MODEL_PRICING: Dict[str, Dict[str, float]] = {
     }
 }
 
-DEFAULT_MODEL = "gemini-3.1-flash-lite"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 class CostManager:
     @staticmethod

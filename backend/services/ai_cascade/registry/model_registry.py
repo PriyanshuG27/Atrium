@@ -65,6 +65,14 @@ class ModelRegistry:
 DEFAULT_MODELS = [
     # Gemini
     ModelMetadata(
+        model_id="gemini-3.5-flash-lite",
+        provider_name="gemini",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.SPEECH_TO_TEXT, ModelCapability.VISION},
+        context_window=1048576,
+        max_output_tokens=8192,
+        latency_class="low"
+    ),
+    ModelMetadata(
         model_id="gemini-3.1-flash-lite",
         provider_name="gemini",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.SPEECH_TO_TEXT, ModelCapability.VISION},
@@ -116,27 +124,59 @@ DEFAULT_MODELS = [
     ),
     # Nvidia NIM
     ModelMetadata(
-        model_id="qwen/qwen3-next-80b-a3b-instruct",
+        model_id="deepseek-ai/deepseek-v4.1-flash",
         provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION},
-        context_window=16384,
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.VISION},
+        context_window=131072,
+        max_output_tokens=8192,
+        latency_class="low"
+    ),
+    ModelMetadata(
+        model_id="mistralai/mistral-large-4-1t-a52b",
+        provider_name="nvidia",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.VISION},
+        context_window=131072,
+        max_output_tokens=8192,
+        latency_class="medium"
+    ),
+    ModelMetadata(
+        model_id="nvidia/nemotron-3.5-bolt-e4b",
+        provider_name="nvidia",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=131072,
+        max_output_tokens=4096,
+        latency_class="low"
+    ),
+    ModelMetadata(
+        model_id="google/gemma-4-31b-it",
+        provider_name="nvidia",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=131072,
         max_output_tokens=4096,
         latency_class="medium"
     ),
     ModelMetadata(
-        model_id="deepseek/deepseek-v4-pro",
+        model_id="moonshotai/kimi-k3.1-pro",
         provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION},
-        context_window=8192,
-        max_output_tokens=2048,
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=1048576,
+        max_output_tokens=8192,
         latency_class="medium"
     ),
     ModelMetadata(
-        model_id="nvidia/gpt-oss-120b",
+        model_id="nvidia/nemotron-3.5-parse",
         provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION},
-        context_window=8192,
-        max_output_tokens=2048,
+        capabilities={ModelCapability.VISION},
+        context_window=32768,
+        max_output_tokens=4096,
+        latency_class="low"
+    ),
+    ModelMetadata(
+        model_id="nvidia/nemotron-3.5-super-vl-120b-a12b",
+        provider_name="nvidia",
+        capabilities={ModelCapability.VISION},
+        context_window=131072,
+        max_output_tokens=4096,
         latency_class="medium"
     ),
     ModelMetadata(

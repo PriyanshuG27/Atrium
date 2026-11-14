@@ -26,7 +26,7 @@ class RAGPipeline(BasePipeline):
         query = context.metadata.get("query", "")
         
         max_prompt_chars = 12000
-        other_len = 200 + len(query)
+        other_len = 280 + len(query)
         if len(summaries_joined) + other_len > max_prompt_chars:
             allowed_chars = max_prompt_chars - other_len
             if allowed_chars > 0:
@@ -40,5 +40,5 @@ class RAGPipeline(BasePipeline):
             f"{query}\n"
             "</user_query>\n\n"
             "Answer the question inside <user_query> using ONLY the context in <retrieved_context>. "
-            "Answer concisely in 2-3 sentences."
+            "Answer concisely in 2-3 sentences. Return your response as JSON in the format: {\"answer\": \"...\"}."
         )

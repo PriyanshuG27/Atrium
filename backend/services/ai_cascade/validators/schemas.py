@@ -10,7 +10,9 @@ class SummaryValidatorModel(BaseModel):
 
 class RAGValidatorModel(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    answer: str = Field(..., min_length=1)
+    answer: str = Field(..., min_length=1, validation_alias=AliasChoices(
+        "answer", "summary", "rag_overview", "response", "result", "text", "content", "synthesis", "output", "message", "explanation"
+    ))
     context_used: List[int] = Field(default_factory=list)
 
 class QuizValidatorModel(BaseModel):

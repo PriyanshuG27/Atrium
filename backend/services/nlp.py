@@ -27,7 +27,13 @@ class RegexSentencizer:
         return MockDoc(text)
 
 class RemoteSentencizer:
+    _remote_failed_until: float = 0.0
+
     def __call__(self, text: str) -> MockDoc:
+        import time
+        if time.time() < RemoteSentencizer._remote_failed_until:
+            return MockDoc(text)
+
         from backend.services.remote_ai_client import generate_remote_sentence_split
         try:
             try:
@@ -46,6 +52,7 @@ class RemoteSentencizer:
             return MockDoc(text, sentences)
         except Exception as e:
             logger.error("Remote sentence splitting failed: %s. Falling back to local regex sentencizer.", e)
+            RemoteSentencizer._remote_failed_until = time.time() + 300.0  # 5 minute cooldown
             return MockDoc(text)
 
 _nlp_instance = None

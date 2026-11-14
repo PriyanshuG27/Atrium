@@ -32,22 +32,19 @@ providers:
     circuit_threshold: 3
     health_check_interval: 30
     models:
-      qwen/qwen3-next-80b-a3b-instruct:
+      deepseek-ai/deepseek-v4.1-flash:
         status: active
-        replacement: deepseek/deepseek-v4-pro
-      deepseek/deepseek-v4-pro:
+        replacement: mistralai/mistral-large-4-1t-a52b
+      mistralai/mistral-large-4-1t-a52b:
+        status: active
+        replacement: nvidia/nemotron-3.5-bolt-e4b
+      nvidia/nemotron-3.5-bolt-e4b:
         status: active
         replacement: none
-      nvidia/gpt-oss-120b:
+      nvidia/nemotron-3.5-parse:
         status: active
-        replacement: none
-      meta/llama-4-maverick-17b-128e-instruct:
-        status: inactive
-        replacement: nvidia/nemotron-nano-12b-v2-vl
-      nvidia/nemotron-nano-12b-v2-vl:
-        status: active
-        replacement: nvidia/cosmos3-nano-reasoner
-      nvidia/cosmos3-nano-reasoner:
+        replacement: nvidia/nemotron-3.5-super-vl-120b-a12b
+      nvidia/nemotron-3.5-super-vl-120b-a12b:
         status: active
         replacement: none
   cerebras:
@@ -71,7 +68,7 @@ providers:
     circuit_threshold: 3
     health_check_interval: 30
     models:
-      gemini-3.1-flash-lite:
+      gemini-3.5-flash-lite:
         status: active
         replacement: none
   openrouter:

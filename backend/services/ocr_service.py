@@ -206,9 +206,9 @@ async def perform_gemini_ocr(image_bytes: bytes, api_key: str) -> Optional[str]:
         provider_cfg = cascade_settings.get_provider_config("gemini")
         cfg_models = provider_cfg.get("models", {})
         models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-        target_model = models[0] if models else "gemini-3.1-flash-lite"
+        target_model = models[0] if models else "gemini-3.5-flash-lite"
     except Exception:
-        target_model = "gemini-3.1-flash-lite"
+        target_model = "gemini-3.5-flash-lite"
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={clean_key}"
     payload = {
@@ -292,8 +292,10 @@ async def perform_nvidia_ocr(image_bytes: bytes, api_key: str) -> Optional[str]:
         
     if not models:
         models = [
-            "nvidia/nemotron-nano-12b-v2-vl",
-            "nvidia/llama-3.2-11b-vision-instruct"
+            "nvidia/nemotron-3.5-parse",
+            "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "deepseek-ai/deepseek-v4.1-flash",
+            "nvidia/cosmos3-nano-reasoner"
         ]
     
     for model_name in models:

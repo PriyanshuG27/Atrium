@@ -3,8 +3,8 @@ import logging
 from unittest.mock import MagicMock, patch
 
 from backend.services.ai_cascade.shared.exceptions import OutputValidationError
-from backend.services.ai_cascade.validators.registry import QuizValidator, SummaryValidator
-from backend.services.ai_cascade.validators.schemas import QuizValidatorModel
+from backend.services.ai_cascade.validators.registry import QuizValidator, SummaryValidator, RAGValidator
+from backend.services.ai_cascade.validators.schemas import QuizValidatorModel, RAGValidatorModel
 
 # ---------------------------------------------------------------------------
 # 1. Markdown Fences & Balanced JSON Extraction Tests
@@ -126,3 +126,37 @@ def test_repair_telemetry_logs():
         mock_debug.assert_called_once_with(
             "validator_repair_applied validator=QuizValidator repair=FIELD_ALIAS"
         )
+
+
+# ---------------------------------------------------------------------------
+# 6. RAG Validator & Alias / Auto-Repair Tests
+# ---------------------------------------------------------------------------
+def test_rag_model_alias_support():
+    # Test that "summary" or "rag_overview" directly alias to "answer"
+    model_summary = RAGValidatorModel(**{"summary": "Learned about RAG systems."})
+    assert model_summary.answer == "Learned about RAG systems."
+
+    model_overview = RAGValidatorModel(**{"rag_overview": "Comprehensive overview of retrieval."})
+    assert model_overview.answer == "Comprehensive overview of retrieval."
+
+
+def test_rag_validator_auto_repair_aliases():
+    validator = RAGValidator()
+
+    # Case 1: Dict with "summary"
+    data_summary = {"summary": "You studied vector embeddings.", "tags": ["search"]}
+    repaired_1 = validator.auto_repair(data_summary)
+    assert repaired_1["answer"] == "You studied vector embeddings."
+    assert repaired_1["context_used"] == []
+    assert validator.validate(repaired_1) is True
+
+    # Case 2: Dict with arbitrary string value
+    data_custom = {"extracted_notes": "Note content here"}
+    repaired_2 = validator.auto_repair(data_custom)
+    assert repaired_2["answer"] == "Note content here"
+    assert validator.validate(repaired_2) is True
+
+    # Case 3: Plaintext raw text parsing
+    parsed = validator.parse_json("Plain text response from model.")
+    assert parsed["answer"] == "Plain text response from model."
+    assert validator.validate(validator.auto_repair(parsed)) is True

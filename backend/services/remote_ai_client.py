@@ -71,7 +71,8 @@ async def generate_remote_rerank(query: str, passages: List[str]) -> List[float]
 
     url = f"{settings.REMOTE_RERANK_URL or settings.REMOTE_AI_URL}/rerank"
     t_net_start = time.perf_counter()
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    timeout_sec = getattr(settings, "RERANK_TIMEOUT_SECONDS", 2.0)
+    async with httpx.AsyncClient(timeout=timeout_sec) as client:
         response = await client.post(url, json=payload)
         t_net = time.perf_counter() - t_net_start
         remote_ai_timings["rerank"]["network"] = round(t_net * 1000.0, 3)
@@ -140,7 +141,7 @@ async def generate_remote_sentence_split(text: str) -> List[str]:
 
     url = f"{settings.REMOTE_SPLIT_URL or settings.REMOTE_AI_URL}/split-sentences"
     t_net_start = time.perf_counter()
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    async with httpx.AsyncClient(timeout=1.5) as client:
         response = await client.post(url, json=payload)
         t_net = time.perf_counter() - t_net_start
         remote_ai_timings["split"]["network"] = round(t_net * 1000.0, 3)
