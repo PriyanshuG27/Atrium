@@ -100,7 +100,7 @@ class NvidiaProvider(BaseProvider):
                             active_models.append(m)
                     except ValueError:
                         continue
-            target_model = active_models[0] if active_models else "nvidia/nemotron-3.5-parse"
+            target_model = active_models[0] if active_models else "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
         url = "https://integrate.api.nvidia.com/v1/chat/completions"
         headers = {

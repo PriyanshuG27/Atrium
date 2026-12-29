@@ -37,7 +37,7 @@ class GroqProvider(BaseProvider):
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
             if not models:
-                models = ["llama-3.3-70b-versatile"]
+                models = ["openai/gpt-oss-120b"]
         
         # 2. Dynamic Token calculation (legacy logic)
         total_chars = sum(len(m.get("content", "")) for m in messages)

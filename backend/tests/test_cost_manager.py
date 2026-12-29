@@ -22,36 +22,36 @@ def test_estimate_tokens():
     assert CostManager.estimate_tokens("a" * 40) == 10  # 40 chars / 4 = 10
 
 def test_calculate_cost_gemini():
-    # Gemini 3.1 Flash Lite pricing: input=$0.075/1M, output=$0.30/1M
+    # Gemini 3.1 Flash Lite pricing: input=$0.25/1M, output=$1.50/1M
     cost = CostManager.calculate_cost(
         provider="gemini",
         model="gemini-3.1-flash-lite",
         prompt_tokens=100_000,
         completion_tokens=200_000
     )
-    expected_input = (100_000 / 1_000_000) * 0.075
-    expected_output = (200_000 / 1_000_000) * 0.30
+    expected_input = (100_000 / 1_000_000) * 0.25
+    expected_output = (200_000 / 1_000_000) * 1.50
     assert cost == round(expected_input + expected_output, 8)
 
 def test_calculate_cost_groq():
-    # qwen/qwen3.6-27b pricing: input=$0.20/1M, output=$0.20/1M
+    # qwen/qwen3.8-27b pricing: input=$0.80/1M, output=$4.00/1M
     cost = CostManager.calculate_cost(
         provider="groq",
-        model="qwen/qwen3.6-27b",
+        model="qwen/qwen3.8-27b",
         prompt_tokens=500_000,
         completion_tokens=500_000
     )
-    expected = (1_000_000 / 1_000_000) * 0.20
+    expected = (500_000 / 1_000_000) * 0.80 + (500_000 / 1_000_000) * 4.00
     assert cost == round(expected, 8)
 
 def test_calculate_cost_whisper():
-    # Whisper pricing: $0.0010 per minute
+    # Whisper turbo pricing: $0.04/hour (~$0.000667 per minute)
     cost = CostManager.calculate_cost(
         provider="groq",
         model="whisper-large-v3-turbo",
         duration_seconds=90  # 1.5 minutes
     )
-    expected = (90 / 60.0) * 0.0010
+    expected = (90 / 60.0) * 0.000667
     assert cost == round(expected, 8)
 
 def test_calculate_cost_modal():
@@ -63,14 +63,14 @@ def test_calculate_cost_modal():
     assert cost == MODEL_PRICING["modal-summary"]["flat_cost"]
 
 def test_calculate_cost_fallback():
-    # Unknown model should fall back to default (gemini-3.1-flash-lite)
+    # Unknown model should fall back to default (gemini-3.5-flash-lite: $0.30/$2.50)
     cost = CostManager.calculate_cost(
         provider="unknown",
         model="nonexistent-model",
         prompt_tokens=1_000_000,
         completion_tokens=1_000_000
     )
-    expected = (1_000_000 / 1_000_000) * 0.075 + (1_000_000 / 1_000_000) * 0.30
+    expected = (1_000_000 / 1_000_000) * 0.30 + (1_000_000 / 1_000_000) * 2.50
     assert cost == round(expected, 8)
 
 
@@ -111,7 +111,7 @@ async def test_log_usage_with_cursor():
         )
         
         # Verify cost was calculated correctly
-        assert cost == round((10_000 / 1_000_000) * 0.075 + (5_000 / 1_000_000) * 0.30, 8)
+        assert cost == round((10_000 / 1_000_000) * 0.25 + (5_000 / 1_000_000) * 1.50, 8)
         
         # Verify db lookup for user_id was executed since chat_id was passed in context but no user_id
         mock_cursor.execute.assert_any_call(

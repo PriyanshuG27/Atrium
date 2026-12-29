@@ -61,7 +61,7 @@ class ModelRegistry:
             if m.is_active and capability in m.capabilities
         ]
 
-# Pre-populate registry with default models from legacy cascades
+# Pre-populate registry with verified active models (Dec 2026)
 DEFAULT_MODELS = [
     # Gemini
     ModelMetadata(
@@ -69,7 +69,15 @@ DEFAULT_MODELS = [
         provider_name="gemini",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.SPEECH_TO_TEXT, ModelCapability.VISION},
         context_window=1048576,
-        max_output_tokens=8192,
+        max_output_tokens=65536,
+        latency_class="low"
+    ),
+    ModelMetadata(
+        model_id="gemini-3.8-flash",
+        provider_name="gemini",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.SPEECH_TO_TEXT, ModelCapability.VISION},
+        context_window=1048576,
+        max_output_tokens=65536,
         latency_class="low"
     ),
     ModelMetadata(
@@ -77,7 +85,15 @@ DEFAULT_MODELS = [
         provider_name="gemini",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.SPEECH_TO_TEXT, ModelCapability.VISION},
         context_window=1048576,
-        max_output_tokens=8192,
+        max_output_tokens=65536,
+        latency_class="low"
+    ),
+    ModelMetadata(
+        model_id="gemini-transcribe-1",
+        provider_name="gemini",
+        capabilities={ModelCapability.SPEECH_TO_TEXT},
+        context_window=1048576,
+        max_output_tokens=262144,
         latency_class="low"
     ),
     # Groq Text
@@ -85,24 +101,24 @@ DEFAULT_MODELS = [
         model_id="openai/gpt-oss-120b",
         provider_name="groq",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=8192,
-        max_output_tokens=2048,
+        context_window=131072,
+        max_output_tokens=65536,
         latency_class="low"
     ),
     ModelMetadata(
         model_id="openai/gpt-oss-20b",
         provider_name="groq",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=8192,
-        max_output_tokens=2048,
+        context_window=131072,
+        max_output_tokens=65536,
         latency_class="low"
     ),
     ModelMetadata(
-        model_id="qwen/qwen3.6-27b",
+        model_id="qwen/qwen3.8-27b",
         provider_name="groq",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=32768,
-        max_output_tokens=2048,
+        context_window=131072,
+        max_output_tokens=16384,
         latency_class="low"
     ),
     # Groq Audio
@@ -122,7 +138,7 @@ DEFAULT_MODELS = [
         max_output_tokens=0,
         latency_class="low"
     ),
-    # Nvidia NIM
+    # Nvidia NIM (verified against integrate.api.nvidia.com/v1/models)
     ModelMetadata(
         model_id="nvidia/nemotron-3.5-bolt-e4b",
         provider_name="nvidia",
@@ -132,100 +148,68 @@ DEFAULT_MODELS = [
         latency_class="low"
     ),
     ModelMetadata(
-        model_id="meta/llama-3.3-70b-instruct",
-        provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=131072,
-        max_output_tokens=4096,
-        latency_class="medium"
-    ),
-    ModelMetadata(
-        model_id="meta/llama-3.1-8b-instruct",
-        provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=131072,
-        max_output_tokens=4096,
-        latency_class="low"
-    ),
-    ModelMetadata(
-        model_id="google/gemma-4-31b-it",
-        provider_name="nvidia",
-        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=131072,
-        max_output_tokens=4096,
-        latency_class="medium"
-    ),
-    ModelMetadata(
-        model_id="moonshotai/kimi-k3.1-pro",
+        model_id="nvidia/nemotron-3.5-lightning-30b-a3b",
         provider_name="nvidia",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
         context_window=1048576,
-        max_output_tokens=8192,
-        latency_class="medium"
-    ),
-    ModelMetadata(
-        model_id="nvidia/nemotron-3.5-parse",
-        provider_name="nvidia",
-        capabilities={ModelCapability.VISION},
-        context_window=32768,
-        max_output_tokens=4096,
+        max_output_tokens=32768,
         latency_class="low"
     ),
     ModelMetadata(
         model_id="nvidia/nemotron-3.5-super-vl-120b-a12b",
         provider_name="nvidia",
         capabilities={ModelCapability.VISION},
-        context_window=131072,
-        max_output_tokens=4096,
+        context_window=1048576,
+        max_output_tokens=16384,
         latency_class="medium"
     ),
     ModelMetadata(
-        model_id="meta/llama-4-maverick-17b-128e-instruct",
+        model_id="qwen/qwen4-35b-a3b",
         provider_name="nvidia",
-        capabilities={ModelCapability.VISION},
-        context_window=8192,
-        max_output_tokens=2048,
-        latency_class="medium"
-    ),
-    ModelMetadata(
-        model_id="nvidia/nemotron-nano-12b-v2-vl",
-        provider_name="nvidia",
-        capabilities={ModelCapability.VISION},
-        context_window=8192,
-        max_output_tokens=2048,
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON, ModelCapability.VISION},
+        context_window=1048576,
+        max_output_tokens=16384,
         latency_class="low"
     ),
     ModelMetadata(
-        model_id="nvidia/cosmos3-nano-reasoner",
+        model_id="nvidia/cosmos-reason2-8b",
         provider_name="nvidia",
         capabilities={ModelCapability.VISION},
-        context_window=8192,
-        max_output_tokens=2048,
+        context_window=262144,
+        max_output_tokens=8192,
         latency_class="medium"
     ),
-    # OpenRouter
+    # OpenRouter (verified free models from openrouter.ai/api/v1/models)
     ModelMetadata(
-        model_id="openai/gpt-oss-120b:free",
+        model_id="z-ai/glm-5.3:free",
         provider_name="openrouter",
-        capabilities={ModelCapability.TEXT_GENERATION},
-        context_window=4096,
-        max_output_tokens=1024,
-        latency_class="medium"
-    ),
-    ModelMetadata(
-        model_id="meta-llama/llama-3.3-70b-instruct:free",
-        provider_name="openrouter",
-        capabilities={ModelCapability.TEXT_GENERATION},
-        context_window=4096,
-        max_output_tokens=1024,
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=1048576,
+        max_output_tokens=16384,
         latency_class="medium"
     ),
     ModelMetadata(
-        model_id="mistralai/mistral-7b-instruct:free",
+        model_id="nvidia/nemotron-3.5-super-vl:free",
         provider_name="openrouter",
-        capabilities={ModelCapability.TEXT_GENERATION},
-        context_window=4096,
-        max_output_tokens=1024,
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=1000000,
+        max_output_tokens=16384,
+        latency_class="medium"
+    ),
+    ModelMetadata(
+        model_id="google/gemma-4-31b-it:free",
+        provider_name="openrouter",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=262144,
+        max_output_tokens=16384,
+        latency_class="medium"
+    ),
+    ModelMetadata(
+        model_id="openrouter/free",
+        provider_name="openrouter",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=200000,
+        max_output_tokens=8192,
         latency_class="medium"
     ),
     # Modal
@@ -261,13 +245,21 @@ DEFAULT_MODELS = [
         max_output_tokens=2048,
         latency_class="medium"
     ),
-    # Cerebras
+    # Cerebras (verified against api.cerebras.ai/public/v1/models)
     ModelMetadata(
-        model_id="cerebras/openai/gpt-oss-120b",
+        model_id="gpt-oss-120b",
         provider_name="cerebras",
         capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
-        context_window=8192,
-        max_output_tokens=2048,
+        context_window=131072,
+        max_output_tokens=40960,
+        latency_class="low"
+    ),
+    ModelMetadata(
+        model_id="qwen-3.8-27b",
+        provider_name="cerebras",
+        capabilities={ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON},
+        context_window=65536,
+        max_output_tokens=32768,
         latency_class="low"
     )
 ]

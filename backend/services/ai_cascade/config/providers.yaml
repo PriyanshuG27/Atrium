@@ -14,7 +14,7 @@ providers:
       openai/gpt-oss-20b:
         status: active
         replacement: none
-      qwen/qwen3.6-27b:
+      qwen/qwen3.8-27b:
         status: active
         replacement: none
       whisper-large-v3:
@@ -34,17 +34,17 @@ providers:
     models:
       nvidia/nemotron-3.5-bolt-e4b:
         status: active
-        replacement: meta/llama-3.3-70b-instruct
-      meta/llama-3.3-70b-instruct:
+        replacement: nvidia/nemotron-3.5-lightning-30b-a3b
+      nvidia/nemotron-3.5-lightning-30b-a3b:
         status: active
-        replacement: meta/llama-3.1-8b-instruct
-      meta/llama-3.1-8b-instruct:
+        replacement: qwen/qwen4-35b-a3b
+      nvidia/nemotron-3.5-super-vl-120b-a12b:
+        status: active
+        replacement: qwen/qwen4-35b-a3b
+      qwen/qwen4-35b-a3b:
         status: active
         replacement: none
-      nvidia/nemotron-3.5-parse:
-        status: active
-        replacement: nvidia/nemotron-3.5-super-vl-120b-a12b
-      nvidia/nemotron-3.5-super-vl-120b-a12b:
+      nvidia/cosmos-reason2-8b:
         status: active
         replacement: none
   cerebras:
@@ -56,7 +56,10 @@ providers:
     circuit_threshold: 3
     health_check_interval: 30
     models:
-      cerebras/openai/gpt-oss-120b:
+      gpt-oss-120b:
+        status: active
+        replacement: qwen-3.8-27b
+      qwen-3.8-27b:
         status: active
         replacement: none
   gemini:
@@ -80,13 +83,16 @@ providers:
     circuit_threshold: 3
     health_check_interval: 30
     models:
-      openai/gpt-oss-120b:free:
+      z-ai/glm-5.3:free:
         status: active
-        replacement: none
-      meta-llama/llama-3.3-70b-instruct:free:
+        replacement: nvidia/nemotron-3.5-super-vl:free
+      nvidia/nemotron-3.5-super-vl:free:
         status: active
-        replacement: none
-      mistralai/mistral-7b-instruct:free:
+        replacement: google/gemma-4-31b-it:free
+      google/gemma-4-31b-it:free:
+        status: active
+        replacement: openrouter/free
+      openrouter/free:
         status: active
         replacement: none
   modal:

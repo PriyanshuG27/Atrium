@@ -27,8 +27,9 @@ def test_capability_planner_filtering():
     )
     for model in large_context_models:
         assert model.context_window >= 100000
-        # gpt-oss-120b context window is smaller, shouldn't be here
-        assert model.model_id != "openai/gpt-oss-120b"
+        # cerebras qwen-3.8-27b (65536) and modal-summary (16384) are below 100k context window
+        assert model.model_id != "qwen-3.8-27b"
+        assert model.model_id != "modal-summary"
 
 
 def test_ai_planner_produces_valid_plan():

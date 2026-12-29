@@ -274,6 +274,8 @@ async def test_openrouter_success(monkeypatch):
     })
 
     async def mock_post(*args, **kwargs):
+        payload = kwargs.get("json") or {}
+        assert payload.get("model") == "z-ai/glm-5.3:free"
         return mock_resp
 
     monkeypatch.setattr("httpx.AsyncClient.post", mock_post)
@@ -327,7 +329,7 @@ async def test_nvidia_caption_image_success(monkeypatch):
 
     async def mock_post(*args, **kwargs):
         payload = kwargs.get("json") or {}
-        assert payload.get("model") == "nvidia/nemotron-3.5-parse"
+        assert payload.get("model") == "nvidia/nemotron-3.5-super-vl-120b-a12b"
         assert payload.get("messages")[0]["content"][0]["text"] == "Provide a detailed caption or summary of this image."
         return mock_resp
 
@@ -451,6 +453,8 @@ async def test_cerebras_success(monkeypatch):
     })
 
     async def mock_post(*args, **kwargs):
+        payload = kwargs.get("json") or {}
+        assert payload.get("model") == "gpt-oss-120b"
         return mock_resp
 
     monkeypatch.setattr("httpx.AsyncClient.post", mock_post)

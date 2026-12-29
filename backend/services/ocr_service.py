@@ -240,7 +240,7 @@ async def perform_gemini_ocr(image_bytes: bytes, api_key: str) -> Optional[str]:
     return None
 
 async def perform_nvidia_ocr(image_bytes: bytes, api_key: str) -> Optional[str]:
-    """Calls NVIDIA NIM vision models in cascade order (11b-vision -> 90b-vision -> nemotron-nano-vl)."""
+    """Calls NVIDIA NIM vision models in cascade order from config/registry."""
     from PIL import Image
     from io import BytesIO
     import base64
@@ -292,9 +292,9 @@ async def perform_nvidia_ocr(image_bytes: bytes, api_key: str) -> Optional[str]:
         
     if not models:
         models = [
-            "nvidia/nemotron-3.5-parse",
             "nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "nvidia/cosmos3-nano-reasoner"
+            "qwen/qwen4-35b-a3b",
+            "nvidia/cosmos-reason2-8b"
         ]
     
     for model_name in models:

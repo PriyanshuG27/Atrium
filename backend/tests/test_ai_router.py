@@ -35,21 +35,23 @@ async def test_select_candidate_models_by_capability():
 
 @pytest.mark.asyncio
 async def test_select_candidate_models_by_token_limit():
-    # Requesting large context should filter out low context models (like openrouter-gpt-oss: 4096 context window)
+    # Requesting large context should filter out lower-context models (e.g. cerebras qwen-3.8-27b: 65536, modal-summary: 16384)
     req = RoutingRequirements(
         capability=ModelCapability.TEXT_GENERATION,
-        context_tokens_needed=20000
+        context_tokens_needed=100000
     )
     # Using small input payload
     candidates = await AIRouter.select_candidate_models(req, input_size_chars=0)
     for c in candidates:
-        assert c.max_context_tokens >= 20000
-        assert c.model_id != "openai/gpt-oss-120b:free"
+        assert c.max_context_tokens >= 100000
+        assert c.model_id != "qwen-3.8-27b"
+        assert c.model_id != "modal-summary"
 
-    # Using very large input payload (e.g. 120k chars ~ 30k tokens)
-    candidates_large = await AIRouter.select_candidate_models(req, input_size_chars=120000)
+    # Using very large input payload (e.g. 600k chars ~ 150k tokens)
+    candidates_large = await AIRouter.select_candidate_models(req, input_size_chars=600000)
     for c in candidates_large:
-        assert c.max_context_tokens >= 30000
+        assert c.max_context_tokens >= 150000
+        assert c.model_id != "openai/gpt-oss-120b"
 
 
 @pytest.mark.asyncio
@@ -78,8 +80,8 @@ async def test_router_cascade_success(monkeypatch):
     monkeypatch.setattr(settings, "GROQ_API_KEY", "mock-groq-key")
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "mock-gemini-key")
 
-    groq_meta = ModelRegistry.get_model("qwen/qwen3.6-27b")
-    gemini_meta = ModelRegistry.get_model("gemini-3.1-flash-lite")
+    groq_meta = ModelRegistry.get_model("qwen/qwen3.8-27b")
+    gemini_meta = ModelRegistry.get_model("gemini-3.5-flash-lite")
     
     async def mock_select(*args, **kwargs):
         return [groq_meta, gemini_meta]
@@ -143,7 +145,7 @@ async def test_router_raises_on_all_failed(monkeypatch):
     mock_groq.chat_completion.side_effect = Exception("Groq Down")
     monkeypatch.setitem(AIRouter.adapters, "groq", mock_groq)
 
-    groq_meta = ModelRegistry.get_model("qwen/qwen3.6-27b")
+    groq_meta = ModelRegistry.get_model("qwen/qwen3.8-27b")
     async def mock_select(*args, **kwargs):
         return [groq_meta]
     monkeypatch.setattr(AIRouter, "select_candidate_models", mock_select)

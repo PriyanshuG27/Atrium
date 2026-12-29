@@ -46,90 +46,93 @@ async def cost_tracking_context(
 # ==============================================================================
 # Rates in USD. Tokens are priced per 1,000,000. Audio is priced per minute.
 MODEL_PRICING: Dict[str, Dict[str, float]] = {
-    # Gemini Models
+    # Gemini Models (Dec 2026 official rates)
     "gemini-3.5-flash-lite": {
-        "input_cost_per_1m": 0.075,
-        "output_cost_per_1m": 0.30,
+        "input_cost_per_1m": 0.30,
+        "output_cost_per_1m": 2.50,
+    },
+    "gemini-3.8-flash": {
+        # Promo rate through Dec 31, 2026 ($1.50 / $7.50 starting Jan 1, 2027)
+        "input_cost_per_1m": 0.75,
+        "output_cost_per_1m": 3.75,
     },
     "gemini-3.1-flash-lite": {
-        "input_cost_per_1m": 0.075,
-        "output_cost_per_1m": 0.30,
-    },
-    
-    # Groq Models
-    "openai/gpt-oss-120b": {
-        "input_cost_per_1m": 0.35,
-        "output_cost_per_1m": 0.80,
-    },
-    "openai/gpt-oss-20b": {
-        "input_cost_per_1m": 0.15,
-        "output_cost_per_1m": 0.15,
-    },
-    "qwen/qwen3.6-27b": {
-        "input_cost_per_1m": 0.20,
-        "output_cost_per_1m": 0.20,
-    },
-    "whisper-large-v3-turbo": {
-        "cost_per_minute": 0.0010,
-    },
-    "whisper-large-v3": {
-        "cost_per_minute": 0.0010,
-    },
-    
-    # OpenRouter
-    "openai/gpt-oss-120b:free": {
-        "input_cost_per_1m": 0.0,
-        "output_cost_per_1m": 0.0,
-    },
-    "meta-llama/llama-3.3-70b-instruct:free": {
-        "input_cost_per_1m": 0.0,
-        "output_cost_per_1m": 0.0,
-    },
-    "mistralai/mistral-7b-instruct:free": {
-        "input_cost_per_1m": 0.0,
-        "output_cost_per_1m": 0.0,
-    },
-    
-    # Nvidia NIM
-    "nvidia/nemotron-3.5-bolt-e4b": {
-        "input_cost_per_1m": 0.20,
-        "output_cost_per_1m": 0.40,
-    },
-    "meta/llama-3.3-70b-instruct": {
-        "input_cost_per_1m": 0.70,
-        "output_cost_per_1m": 0.90,
-    },
-    "meta/llama-3.1-8b-instruct": {
-        "input_cost_per_1m": 0.15,
-        "output_cost_per_1m": 0.20,
-    },
-    "deepseek-ai/deepseek-v4.1-flash": {
-        "input_cost_per_1m": 0.14,
-        "output_cost_per_1m": 0.28,
-    },
-    "mistralai/mistral-large-4-1t-a52b": {
-        "input_cost_per_1m": 0.50,
+        "input_cost_per_1m": 0.25,
         "output_cost_per_1m": 1.50,
     },
-    "google/gemma-4-31b-it": {
-        "input_cost_per_1m": 0.20,
-        "output_cost_per_1m": 0.40,
+    "gemini-transcribe-1": {
+        "input_cost_per_1m": 1.25,
+        "output_cost_per_1m": 7.50,
     },
-    "moonshotai/kimi-k3.1-pro": {
-        "input_cost_per_1m": 0.60,
-        "output_cost_per_1m": 1.20,
+    
+    # Groq Models (Dec 2026 official rates)
+    "openai/gpt-oss-120b": {
+        "input_cost_per_1m": 0.33,
+        "output_cost_per_1m": 0.71,
     },
-    "nvidia/nemotron-3.5-parse": {
-        "input_cost_per_1m": 0.20,
+    "openai/gpt-oss-20b": {
+        "input_cost_per_1m": 0.17,
+        "output_cost_per_1m": 0.36,
+    },
+    "qwen/qwen3.8-27b": {
+        "input_cost_per_1m": 0.80,
+        "output_cost_per_1m": 4.00,
+    },
+    "whisper-large-v3-turbo": {
+        # $0.04/hour
+        "cost_per_minute": 0.000667,
+    },
+    "whisper-large-v3": {
+        # $0.111/hour
+        "cost_per_minute": 0.00185,
+    },
+    
+    # OpenRouter (free tier)
+    "z-ai/glm-5.3:free": {
+        "input_cost_per_1m": 0.0,
+        "output_cost_per_1m": 0.0,
+    },
+    "nvidia/nemotron-3.5-super-vl:free": {
+        "input_cost_per_1m": 0.0,
+        "output_cost_per_1m": 0.0,
+    },
+    "google/gemma-4-31b-it:free": {
+        "input_cost_per_1m": 0.0,
+        "output_cost_per_1m": 0.0,
+    },
+    "openrouter/free": {
+        "input_cost_per_1m": 0.0,
+        "output_cost_per_1m": 0.0,
+    },
+    
+    # Nvidia NIM (open weights; approximate hosted rates)
+    "nvidia/nemotron-3.5-bolt-e4b": {
+        "input_cost_per_1m": 0.10,
         "output_cost_per_1m": 0.20,
+    },
+    "nvidia/nemotron-3.5-lightning-30b-a3b": {
+        "input_cost_per_1m": 0.15,
+        "output_cost_per_1m": 0.30,
     },
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {
         "input_cost_per_1m": 0.50,
         "output_cost_per_1m": 1.00,
     },
-    "meta/llama3-70b-instruct": {
-        "input_cost_per_1m": 0.70,
-        "output_cost_per_1m": 0.90,
+    "qwen/qwen4-35b-a3b": {
+        "input_cost_per_1m": 0.20,
+        "output_cost_per_1m": 0.40,
+    },
+    "nvidia/cosmos-reason2-8b": {
+        "input_cost_per_1m": 0.15,
+        "output_cost_per_1m": 0.30,
+    },
+    "z-ai/glm-5.3-flash": {
+        "input_cost_per_1m": 0.15,
+        "output_cost_per_1m": 0.50,
+    },
+    "moonshotai/kimi-k3.1-pro": {
+        "input_cost_per_1m": 0.60,
+        "output_cost_per_1m": 1.20,
     },
     
     # Modal (Custom Serverless Deployments - flat rate approximations)
@@ -146,10 +149,14 @@ MODEL_PRICING: Dict[str, Dict[str, float]] = {
         "flat_cost": 0.00010,
     },
     
-    # Cerebras
-    "cerebras/openai/gpt-oss-120b": {
+    # Cerebras (from live api.cerebras.ai/public/v1/models)
+    "gpt-oss-120b": {
         "input_cost_per_1m": 0.35,
-        "output_cost_per_1m": 0.80,
+        "output_cost_per_1m": 0.75,
+    },
+    "qwen-3.8-27b": {
+        "input_cost_per_1m": 0.99,
+        "output_cost_per_1m": 1.49,
     }
 }
 

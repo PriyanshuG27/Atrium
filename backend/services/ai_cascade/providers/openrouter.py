@@ -40,7 +40,7 @@ class OpenRouterProvider(BaseProvider):
             provider_cfg = cascade_settings.get_provider_config(self.provider_name)
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-            target_model = models[0] if models else "openai/gpt-4o-mini"
+            target_model = models[0] if models else "openrouter/free"
 
         payload = {
             "model": target_model,

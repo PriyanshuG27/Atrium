@@ -43,7 +43,7 @@ class CerebrasProvider(BaseProvider):
             provider_cfg = cascade_settings.get_provider_config(self.provider_name)
             cfg_models = provider_cfg.get("models", {})
             models = [m for m, meta in cfg_models.items() if meta.get("status") == "active"]
-            model_name = models[0] if models else "llama3.1-8b"
+            model_name = models[0] if models else "gpt-oss-120b"
 
         payload = {
             "model": model_name,
