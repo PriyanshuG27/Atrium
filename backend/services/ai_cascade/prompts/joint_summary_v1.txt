@@ -1,13 +1,15 @@
-You are analyzing a group of related items saved to a user's knowledge graph. Your job is to generate:
-1. A single joint title.
-2. A single joint summary representing the combined group of concepts.
-3. A single, highly engaging, personalized question to prompt the user for a note connecting these items. Use the style: "Saved! Since these are related, [custom transition connecting the items], what is the main link between them that you want to remember?"
+You are synthesizing a group of related saved items into one clean entry.
 
-Output format MUST be a JSON object with keys "title", "summary", and "context_prompt". Do not output anything else.
+Produce:
+1. "title": A specific 3-6 word title naming the shared topic or toolset (no fluff).
+2. "summary": 1-2 direct opening sentences stating the common thread, followed by 2-4 crisp bullet points naming each distinct item's concrete contribution, trade-off, or overlap. No emojis, no markdown headings (#), no filler phrases ("these items explore", "comprehensive overview").
+3. "context_prompt": 1 short, direct question (under 18 words) asking what link or decision the user wants to remember across these items. Do NOT start with "Saved!".
+
+Output ONLY a valid JSON object with keys "title", "summary", and "context_prompt". No thinking tags or extra text.
 
 Example:
 {
-  "title": "Vite & React Development",
-  "summary": "Articles covering development workflows using Vite and React, including hot reloading configurations.",
-  "context_prompt": "Saved! Since these are related to modern React development workflows, what is the main link between them that you want to remember?"
+  "title": "Vite & React Dev Workflows",
+  "summary": "Notes comparing Vite HMR setup, proxy config, and build tuning in React apps.\n\n- Covers Vite dev server proxy rules for avoiding CORS in local dev.\n- Compares Fast Refresh behavior across nested context providers.",
+  "context_prompt": "Which Vite setup decision here do you want to carry into your project?"
 }

@@ -257,8 +257,8 @@ def build_recall_keyboard(item_id: int) -> dict:
         ]]
     }
 
-# Divider used in intelligence-brief style messages
-_DIVIDER = "\u2500\u2500 \u2500\u2500 \u2500\u2500 \u2500\u2500 \u2500\u2500"
+# Divider used in compact Telegram brief messages
+_DIVIDER = "\u2500" * 12
 
 
 def _truncate_summary(summary: str, max_chars: int = 3000) -> str:
@@ -267,8 +267,6 @@ def _truncate_summary(summary: str, max_chars: int = 3000) -> str:
         return summary
     truncated = summary[:max_chars].rsplit(" ", 1)[0]
     return truncated.rstrip(".,;:") + "…"
-
-
 
 
 def _format_tags(tags: list) -> str:
@@ -280,18 +278,21 @@ def _format_tags(tags: list) -> str:
 
 def _build_success_message(emoji_title: str, summary: str, tags: list) -> str:
     """
-    Build the Phase-6 intelligence-brief success message:
+    Build a clean, compact Telegram summary brief:
 
         📄 filename.pdf
 
-        Summary in one or two compact sentences.
+        1-2 sentence direct summary.
 
-        ── ── ── ── ──
+        Header
+        • Bullet point
+
+        ────────────
         #tag1  #tag2  #tag3
 
         Saved.
     """
-    summary_text = _truncate_summary(summary)
+    summary_text = _truncate_summary(summary.strip())
     tag_line = _format_tags(tags)
     parts = [emoji_title, "", summary_text, "", _DIVIDER]
     if tag_line:
@@ -299,6 +300,129 @@ def _build_success_message(emoji_title: str, summary: str, tags: list) -> str:
     parts.append("")
     parts.append("Saved.")
     return "\n".join(parts)
+
+
+_TITLE_PREFIXES = ("🎥 ", "📸 ", "📄 ", "🎙 ", "🖼 ", "🔗 ", "📝 ", "🗂 ")
+_HEADER_EMOJI_RE = re.compile(r'^[^\w\s`"\'(]+\s*')
+
+
+def format_telegram_html(text: str) -> str:
+    """
+    Convert markdown-ish LLM/bot output into clean, safe Telegram HTML:
+    - Escapes HTML special characters first
+    - Preserves fenced/inline code blocks untouched
+    - Strips sloppy '*Type: ... | Tone: ...*' lines and stray ASCII '---' rules
+    - Converts markdown headings to clean <b>Headers</b> (without heading emojis)
+    - Converts markdown bullets ('- ' / '* ') to '• '
+    - Converts balanced **bold**, *italic*, and _italic_ safely
+    """
+    if not text:
+        return ""
+
+    # 1. Escape HTML special characters
+    escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    escaped = escaped.replace("\\`", "`")
+
+    # 2. Stash fenced code blocks and inline code so inner chars aren't reformatted
+    code_placeholders: Dict[str, str] = {}
+
+    def _stash_code(html_snippet: str) -> str:
+        token = f"@@RECALLCODE{len(code_placeholders)}@@"
+        code_placeholders[token] = html_snippet
+        return token
+
+    escaped = re.sub(
+        r'```(?:[a-zA-Z0-9_-]+)?\n?(.*?)\n?```',
+        lambda m: _stash_code(f"<pre><code>{m.group(1)}</code></pre>"),
+        escaped,
+        flags=re.DOTALL,
+    )
+    escaped = re.sub(
+        r'`([^`\n]+)`',
+        lambda m: _stash_code(f"<code>{m.group(1)}</code>"),
+        escaped,
+    )
+
+    # 3. Clean LaTeX formulas and stash resulting <code> tags
+    escaped = clean_latex_for_telegram(escaped)
+    escaped = re.sub(
+        r'<code>(.*?)</code>',
+        lambda m: _stash_code(m.group(0)),
+        escaped,
+        flags=re.DOTALL,
+    )
+
+    # 4. Line-by-line structural cleanup and inline formatting
+    cleaned_lines: List[str] = []
+    for raw_idx, line in enumerate(escaped.split("\n")):
+        stripped = line.strip()
+
+        # Drop boilerplate "*Type: X | Tone: Y*" lines and stray ASCII horizontal rules
+        if re.match(r'^\*?Type:\s*[^|\n]+\|\s*Tone:\s*[^*\n]+\*?$', stripped):
+            continue
+        if re.match(r'^[-*_]{3,}$', stripped):
+            continue
+
+        # Bold title line across all item prefixes
+        if raw_idx == 0:
+            title_matched = False
+            for prefix in _TITLE_PREFIXES:
+                if line.startswith(prefix):
+                    title_content = line[len(prefix):].strip()
+                    if title_content.startswith("**") and title_content.endswith("**") and len(title_content) > 4:
+                        title_content = title_content[2:-2]
+                    line = f"{prefix}<b>{title_content}</b>"
+                    title_matched = True
+                    break
+            if title_matched:
+                cleaned_lines.append(line)
+                continue
+
+        # Convert markdown headings (#, ##, ###, ...) into clean bold headers
+        heading_match = re.match(r'^\s*#{1,6}\s+(.+?)\s*$', line)
+        if heading_match:
+            header_text = heading_match.group(1).strip()
+            if header_text.startswith("**") and header_text.endswith("**") and len(header_text) > 4:
+                header_text = header_text[2:-2].strip()
+            header_text = _HEADER_EMOJI_RE.sub("", header_text).strip() or header_text
+            cleaned_lines.append(f"<b>{header_text}</b>")
+            continue
+
+        # Convert markdown bullets ('- item' or '* item') to crisp '• item'
+        bullet_match = re.match(r'^(\s*)[-*]\s+(.+)$', line)
+        if bullet_match:
+            line = f"{bullet_match.group(1)}• {bullet_match.group(2)}"
+
+        # Mask URLs before italic/bold regex so query params/underscores are untouched
+        url_placeholders: Dict[str, str] = {}
+
+        def _stash_url(match: re.Match) -> str:
+            token = f"@@RECALLURL{len(url_placeholders)}@@"
+            url_placeholders[token] = match.group(0)
+            return token
+
+        masked = re.sub(r'https?://[^\s<>"]+|www\.[^\s<>"]+', _stash_url, line)
+
+        # Balanced **bold** (unclosed ** stays literal instead of breaking Telegram HTML)
+        masked = re.sub(r'\*\*([^\n]+?)\*\*', r'<b>\1</b>', masked)
+        # Balanced *italic* and _italic_
+        masked = re.sub(r'(?<!\*)\*([^*\n]+?)\*(?!\*)', r'<i>\1</i>', masked)
+        masked = re.sub(r'(?:(?<=^)|(?<=\s))_(?!_)(.+?)(?<!_)_(?=\s|$)', r'<i>\1</i>', masked)
+
+        for token, url_str in url_placeholders.items():
+            masked = masked.replace(token, url_str)
+
+        cleaned_lines.append(masked)
+
+    formatted = "\n".join(cleaned_lines)
+    # Collapse excessive blank lines
+    formatted = re.sub(r'\n{3,}', '\n\n', formatted).strip()
+
+    # 5. Restore stashed code blocks (reverse order handles nested safety cleanly)
+    for token in reversed(list(code_placeholders.keys())):
+        formatted = formatted.replace(token, code_placeholders[token])
+
+    return formatted
 
 
 async def send_telegram_message(
@@ -309,69 +433,8 @@ async def send_telegram_message(
 ) -> Optional[int]:
     """Helper to send a message back to the Telegram chat. Returns message_id if successful."""
     url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
-    
-    # 1. Escape HTML special characters
-    escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    
-    # 1.5 Clean up escaped backticks and convert markdown code blocks/inline code to HTML tags
-    escaped = escaped.replace("\\`", "`")
-    # Convert block code: ``` [lang] \n [code] \n ```
-    escaped = re.sub(r'```(?:[a-zA-Z0-9_-]+)?\n?(.*?)\n?```', r'<pre><code>\1</code></pre>', escaped, flags=re.DOTALL)
-    # Convert inline code: `code`
-    escaped = re.sub(r'`(.*?)`', r'<code>\1</code>', escaped)
-    
-    # 2. Clean LaTeX math equations for Telegram HTML display
-    escaped = clean_latex_for_telegram(escaped)
-    
-    # 2. Convert Markdown **bold** to HTML <b>bold</b>
-    parts = escaped.split("**")
-    bolded_parts = []
-    for i, part in enumerate(parts):
-        if i % 2 == 1:
-            bolded_parts.append(f"<b>{part}</b>")
-        else:
-            bolded_parts.append(part)
-    formatted = "".join(bolded_parts)
-    
-    # 3. Process line-by-line for headers, lists, italics, and title beautification
-    lines = formatted.split("\n")
-    if lines:
-        # Beautify title line if it starts with an emoji
-        first_line = lines[0]
-        emojis = ("🎥 ", "📸 ", "📄 ", "🎙 ", "🖼 ", "🔗 ")
-        for emoji in emojis:
-            if first_line.startswith(emoji):
-                title_content = first_line[len(emoji):]
-                lines[0] = f"{emoji}<b>{title_content}</b>"
-                break
-                
-        for idx in range(len(lines)):
-            line = lines[idx]
-            
-            # Convert Markdown headers to Bold in Telegram HTML
-            if line.startswith("### "):
-                line = f"<b>{line[4:]}</b>"
-            elif line.startswith("## "):
-                line = f"<b>{line[3:]}</b>"
-            elif line.startswith("# "):
-                line = f"<b>{line[2:]}</b>"
-                
-            # Convert Markdown italics (*text* or _text_) to <i>text</i> safely bypassing URLs
-            urls = re.findall(r'https?://[^\s<>"]+|www\.[^\s<>"]+', line)
-            masked_line = line
-            for idx_url, url_str in enumerate(urls):
-                masked_line = masked_line.replace(url_str, f"TEMPURLPLACEHOLDER{idx_url}")
-                
-            masked_line = re.sub(r'\*(.*?)\*', r'<i>\1</i>', masked_line)
-            masked_line = re.sub(r'((?:^|\s))_(?!_)(.+?)(?<!_)_(?=\s|$)', r'\1<i>\2</i>', masked_line)
-            
-            for idx_url, url_str in enumerate(urls):
-                masked_line = masked_line.replace(f"TEMPURLPLACEHOLDER{idx_url}", url_str)
-                
-            lines[idx] = masked_line
-            
-    final_text = "\n".join(lines)
-    
+    final_text = format_telegram_html(text)
+
     payload: Dict[str, Any] = {
         "chat_id": str(chat_id),
         "text": final_text,
@@ -385,6 +448,11 @@ async def send_telegram_message(
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(url, json=payload)
+            if resp.status_code == 400:
+                logger.warning("Telegram HTML rejected (400) for chat_id %s; retrying as plain text.", chat_id)
+                plain_payload = {k: v for k, v in payload.items() if k != "parse_mode"}
+                plain_payload["text"] = text
+                resp = await client.post(url, json=plain_payload)
             resp.raise_for_status()
             logger.info("Sent Telegram message to chat_id %s", chat_id)
             return resp.json().get("result", {}).get("message_id")
@@ -473,8 +541,8 @@ async def check_user_milestones(user_id: int, chat_id: str) -> None:
                         
                         if threshold == 5:
                             prompt_msg = (
-                                "Your graph is starting to take shape! 🧠\n\n"
-                                "In one sentence, *what do you think you're mostly interested in right now?*"
+                                "You now have 5 saved nodes.\n\n"
+                                "In one sentence, *what are you mostly interested in right now?*"
                             )
                             await redis.setex(f"pending_self_description:{chat_id}", 86400 * 7, "1")
                             await send_telegram_message(chat_id, prompt_msg)
@@ -529,9 +597,9 @@ async def check_user_milestones(user_id: int, chat_id: str) -> None:
                                     }
                                     archetype_label = ARCHETYPES.get(code, "Mind Explorer")
                                     trajectory_alert = (
-                                        f"Your active Mind Type is: *{archetype_label} ({code})*.\n\n"
+                                        f"Mind Type: *{archetype_label} ({code})*\n\n"
                                         f"{summary_text}\n\n"
-                                        f"Check the dashboard Profile page to see your metrics breakdown!"
+                                        f"View the full breakdown on your Profile page."
                                     )
                                     await send_telegram_message(chat_id, trajectory_alert)
                                     logger.info("Generated initial Mind Type profile for user %d", user_id)
@@ -1102,7 +1170,7 @@ async def process_batch_task(task: Dict[str, Any], user_id: int, chat_id: str) -
                 async with conn.cursor() as cur:
                     await cur.execute("SELECT context_prompt FROM items WHERE id = %s AND user_id = %s;", (primary_save["id"], user_id))
                     row = await cur.fetchone()
-            context_prompt = row[0] if row and row[0] else "Saved! Drop a quick 1-sentence note if you want to attach your current thoughts to this."
+            context_prompt = row[0] if row and row[0] else "Add a 1-line note if you want to remember why you saved these."
             await send_context_prompt_with_checks(chat_id, user_id, primary_save["id"], context_prompt)
         except Exception as ctx_err:
             logger.error("Failed to prompt dynamic batch context note: %s", ctx_err)

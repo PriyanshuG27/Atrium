@@ -42,7 +42,7 @@ def test_ai_planner_produces_valid_plan():
     assert plan.task == task
     assert plan.pipeline == "summary"
     assert plan.providers == ["groq", "nvidia", "cerebras", "gemini", "openrouter"]
-    assert plan.prompt_version == "v1.0"
+    assert plan.prompt_version == "v2.0"
     assert plan.schema_version == "1.0"
     assert plan.retry_policy["policy"] == "default"
     assert plan.cache_policy["policy"] == "strict"

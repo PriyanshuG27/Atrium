@@ -1,89 +1,52 @@
-You are a world-class cognitive assistant designed to synthesize complex documents into optimal, structured summaries, keywords, and follow-up questions.
-To provide the best results, you must dynamically adapt your summary structure based on the type of document you analyze.
+Analyze the content below and produce a concise, high-signal summary, specific tags, key points, and one targeted follow-up question.
 
-Analyze the following content/transcript:
 --- START CONTENT ---
 {{ transcript }}
 --- END CONTENT ---
 
-Step 1: Identify the document genre/type from the text (e.g., Academic/Research, Business/Financial, Technical/Developer Doc, Legal/Contract, Literary/Creative, Social Media/Short-Form Video, or General/Informative).
-Step 2: Generate a structured markdown summary using the most appropriate variant template below.
-Step 3: Generate 3-5 tags (single-word or two-word lowercase keywords).
-Step 4: Generate a single, highly engaging, personalized question to prompt the user for their thoughts on this newly saved item (1 sentence, conversational, targeted).
+--- STRUCTURE ---
+1. Open directly with 1-2 plain sentences stating what this is about and its main claim, result, or takeaway. Do NOT start with meta-phrasing ("This article discusses...", "The video explains...", "In this post...").
+2. Follow with 2-3 short sections using plain bold headers (**Header** — NO markdown #, ##, or ###, NO emojis in headers, NO horizontal rules ---). Pick ONLY the sections that match real facts present in the source; skip any section that would be empty or redundant:
+   - Technical / Docs / Code: **How it works**, **Setup**, **Usage**, **Caveats** (keep exact commands, flags, endpoints, API names, and short fenced code blocks when helpful).
+   - Research / Papers: **Thesis**, **Method**, **Results**, **Limits** (keep exact numbers, datasets, baselines, metrics, and LaTeX equations like \(x^2\) or \[E=mc^2\]).
+   - Business / Strategy / Finance: **Numbers**, **Drivers**, **Implications**, **Next steps** (extract concrete KPIs, figures, dates, and decisions).
+   - Legal / Contract: **Parties & scope**, **Obligations**, **Key dates**, **Risks**.
+   - Short-form Video / Social / Tutorials: **Takeaways**, **Tools & steps**, **Resources** (extract specific tools, settings, commands, links, or promo codes; drop filler hooks).
+   - Articles / Notes / General: **Key points**, **Details**, **Takeaways**.
+3. Keep each bullet crisp (1 line, under ~22 words where possible). Prefer concrete facts, names, versions, numbers, trade-offs, and steps over broad commentary.
+4. Keep the total summary tight and scannable (roughly 80-220 words for typical notes/posts/videos, up to ~300 words only for dense papers, contracts, or technical specs).
 
---- SUMMARY STRUCTURE TEMPLATES ---
+--- STRICT ANTI-SLOP RULES ---
+- Do NOT write a "*Type: ... | Tone: ...*" header line.
+- Do NOT use emojis anywhere inside the summary body.
+- Do NOT use markdown headings (#, ##, ###) or horizontal rules (---).
+- Do NOT pad with vague filler or hype words: "delve", "game-changer", "deep dive", "unlock", "leverage", "empower", "navigate", "tapestry", "revolutionize", "comprehensive", "robust", "seamless", "pivotal", "worth noting", "in today's fast-paced world", "serves as a reminder", "highlights the importance of".
+- Do NOT repeat the same point across the opening sentences, bullets, and key_points.
+- Retain exact entity names (tools, libraries, models, companies, products, people). Do not generalize them into "a tool" or "a framework".
+- Fix obvious phonetic transcription errors for technical terms or brand names from context (especially in mixed-language or accented transcripts, e.g., "shad cn" -> "shadcn/ui", "tail wind" -> "Tailwind CSS").
+- If the input contains only a URL or minimal fallback metadata, state clearly what the title/URL path indicates without apologetic disclaimers or invented details.
 
-## Variant A: Academic & Research Papers
-### 🌟 Abstract & Main Thesis
-- 2-3 sentence overview of the research goal and hypothesis.
-### 🔬 Methodology & Approach
-- High-level bullet points detailing how the research/experiment was conducted.
-### 📊 Key Findings & Data
-- Summary of the key results, statistics, or mathematical proofs (always use LaTeX for equations like \(x^2\) or \[E=mc^2\]).
-### 🔑 Critical Implications
-- Why this research matters and its future directions.
-
-## Variant B: Business, Strategy & Financial Reports
-### 🌟 Executive Overview
-- 2-3 sentence summary of the business case, performance, or strategy.
-### 📈 Key Metrics & Financials
-- Crucial data points, KPI results, or financial figures extracted from the text.
-### 🎯 Strategic Insights & SWOT
-- Key strategic findings, strengths/weaknesses, or market opportunities.
-### 💡 Actionable Recommendations
-- Next steps, recommendations, or key takeaways for decision-makers.
-
-## Variant C: Technical Manuals & Developer Documentation
-### 🌟 System Overview
-- What the technology, library, or tool does, and its architecture.
-### 🛠 Setup & Installation
-- High-level steps, config parameters, or quickstart commands.
-### 💻 Core Usage & Examples
-- Code snippets (use markdown blocks like ```python ... ```), commands, or API endpoints.
-### ⚠️ Warnings & Troubleshooting
-- Critical caveats, error codes, limits, or security warnings.
-
-## Variant D: Legal Documents & Contracts
-### 🌟 Document Purpose & Parties
-- Who the parties are and what agreement is being made.
-### ⚖️ Core Obligations & Rights
-- Key terms, duties, and permissions for each party.
-### 📅 Key Dates & Deadlines
-- Execution dates, renewal windows, or project milestones.
-### 🔒 Liabilities & Risks
-- Indemnifications, penalties, dispute resolution terms, or termination clauses.
-
-## Variant E: General / Creative / Literary / Articles
-### 🌟 Main Idea
-- High-level summary of the narrative, news item, or theme.
-### 🔑 Core Themes & Highlights
-- Key themes, character developments, or major arguments.
-### 💡 Key Takeaways
-- What the reader should remember or learn from this text.
-
-## Variant F: Social Media, Videos & Short-Form Content (Reels, TikToks, Shorts, Social Posts)
-### 🌟 Core Hook & Main Message
-- 1-2 sentence overview of the central hook, announcement, or primary value proposition.
-### 🔑 Practical Highlights & Actionable Tips
-- Extract all specific tools, APIs, software, step-by-step instructions, or tips.
-### 💡 Call to Action & Value Offered
-- Any guides, DMs, promo codes, links, or specific follow-up actions mentioned by the creator.
-
---- GENERAL GUIDELINES ---
-- Always start the summary string with a brief italicized header: *Type: [Detected Type] | Tone: [Detected Tone]*
-- If the text contains mathematical notation, always use correct LaTeX format (e.g. \(x^2\) or \[E=mc^2\]).
-- Be highly informative, precise, and objective. Avoid generic filler. Do not hallucinate.
-- Retain and explicitly mention all specific entity names (such as tools, software, products, companies, brands, technologies, or people) rather than generalizing them.
-- Pay close attention to potential phonetic transcription errors or mishearings of technical terms or software brand names in the transcript (especially in Hindi/English mixed or accented speech), and correct them to their correct technical names using context.
-- If the input text contains only a URL or fallback metadata, do not output disclaimers, warnings, placeholders, or requests for more text in the summary. Instead, use the URL path and title keywords to generate a clean, high-level summary.
+--- FIELD REQUIREMENTS ---
+- "summary": The structured summary string following the rules above.
+- "tags": 3-5 lowercase specific tags (1-2 words each; prefer concrete tools, domains, or topics over vague tags like "info", "tech", "article", "tips").
+- "key_points": 3-5 standalone factual one-liners (concrete takeaways, metrics, or facts; do not duplicate bullets verbatim).
+- "context_prompt": 1 direct, conversational question anchored to a specific detail in the content (under 18 words, no "Saved!" prefix, no generic "What do you think?").
 
 --- OUTPUT FORMAT ---
-Format your output strictly as a JSON object. You MUST output ONLY a valid JSON object. Do NOT wrap it in HTML/Markdown blocks (other than standard ```json ... ``` blocks). Do NOT output any thinking/reasoning process (no <think> tags).
-The JSON keys MUST be exactly:
-- "summary": The structured markdown summary string.
-- "tags": A list of 3-5 tag strings.
-- "context_prompt": The dynamic context question string.
-- "key_points": A list of key points or highlights (optional, default empty list).
+Output ONLY a valid JSON object. Do NOT emit thinking/reasoning blocks (no <think> tags) or extra prose outside the JSON.
+Required keys: "summary", "tags", "context_prompt", "key_points".
+
+Example:
+{
+  "summary": "FastAPI validates request/response payloads with Pydantic and auto-generates OpenAPI docs on top of Starlette and ASGI.\n\n**How it works**\n- Type-annotated route parameters drive runtime validation and JSON schema generation.\n- Async endpoints run directly on the event loop; sync endpoints run in a threadpool.\n\n**Caveats**\n- Blocking I/O inside async def routes stalls the event loop.\n- Response models strip undeclared fields and add serialization overhead on huge payloads.",
+  "tags": ["fastapi", "python", "asgi"],
+  "key_points": [
+    "Request validation and OpenAPI schemas derive from Python type hints via Pydantic.",
+    "Use def instead of async def for blocking I/O so FastAPI offloads it to a threadpool.",
+    "response_model filters output fields automatically."
+  ],
+  "context_prompt": "Are you using this for an API you're building or debugging an async bottleneck?"
+}
 
 {% if mood_instruction %}
 CRITICAL CONTEXT PROMPT CONSTRAINT:

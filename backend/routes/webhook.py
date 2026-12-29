@@ -753,9 +753,10 @@ async def telegram_webhook(
                         except Exception as ws_err:
                             logger.error("Failed to broadcast reply tags update: %s", ws_err)
 
-                        tags_display = " ".join(f"#{t}" for t in new_tags)
-                        ack_msg = f"🏷️ *Tags updated*: {tags_display} ✓"
-                        background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, "Markdown")
+                        import html as _html
+                        tags_display = " ".join(f"#{_html.escape(t, quote=False)}" for t in new_tags)
+                        ack_msg = f"<b>Tags updated:</b> {tags_display}"
+                        background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, "HTML")
                         logger.info("Updated tags for item_id=%d from reply message", item_id)
                         return {"status": "ok", "detail": "reply_tags_saved"}
                     else:
@@ -780,8 +781,9 @@ async def telegram_webhook(
                         except Exception as ws_err:
                             logger.error("Failed to broadcast reply context note update: %s", ws_err)
 
-                        ack_msg = f"💭 *Context note saved*: \"{text_val}\" ✓"
-                        background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, "Markdown")
+                        import html as _html
+                        ack_msg = f"<b>Context note saved:</b> \"{_html.escape(text_val, quote=False)}\""
+                        background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, "HTML")
                         logger.info("Saved context note for item_id=%d from reply message", item_id)
                         return {"status": "ok", "detail": "reply_context_note_saved"}
                 else:
@@ -798,15 +800,16 @@ async def telegram_webhook(
                         await redis.rpush(f"deferred_replies:{chat_id}:{replied_message_id}", reply_payload)
                         await redis.expire(f"deferred_replies:{chat_id}:{replied_message_id}", 3600)
                         
+                        import html as _html
                         import re
                         tags = re.findall(r"#([a-zA-Z0-9_-]+)", text_content.strip())
                         if tags:
-                            tags_display = " ".join(f"#{t.lower()}" for t in tags)
-                            ack_msg = f"🏷️ *Tags queued*: {tags_display} ✓"
+                            tags_display = " ".join(f"#{_html.escape(t.lower(), quote=False)}" for t in tags)
+                            ack_msg = f"<b>Tags queued:</b> {tags_display}"
                         else:
-                            ack_msg = f"💭 *Context note queued*: \"{text_content.strip()}\" ✓"
+                            ack_msg = f"<b>Context note queued:</b> \"{_html.escape(text_content.strip(), quote=False)}\""
                         
-                        background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, "Markdown", message.get("message_id"))
+                        background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, "HTML", message.get("message_id"))
                         return {"status": "ok", "detail": "reply_deferred"}
         
         # 4.5 Check for bot commands or login OTP
@@ -948,24 +951,25 @@ async def telegram_webhook(
                 
             elif command_part == "/help":
                 help_msg = (
-                    "📚 Recall Commands:\n\n"
-                    "⚙️ Account & Setup:\n"
+                    "Recall Commands\n\n"
+                    "Account & Setup\n"
                     "/start — Set up your account\n"
+                    "/settings — Configure timezone and backups\n"
                     "/connect_drive — Connect Google Drive backup\n"
-                    "/digest — Toggle daily morning digests (enabled/disabled)\n\n"
-                    "🔍 Search & Retrieval:\n"
+                    "/digest — Toggle daily morning digest\n\n"
+                    "Search & Library\n"
                     "/search <query> — Search saved items\n"
                     "/list — Show your last 10 saves\n"
-                    "/file <id> — Retrieve a saved item by ID\n"
+                    "/file <id> — Open a saved item by ID\n"
                     "/tags — Show your top tags\n"
                     "/delete <id> — Delete an item by ID\n\n"
-                    "⏰ Learning & Reminders:\n"
-                    "/remind <time> <message> — Set a reminder (e.g., /remind 2h Review ML notes)\n"
-                    "/remind <time> <item_id> — Set a reminder for an item (e.g., /remind tomorrow morning 123)\n"
-                    "/quiz — Get a due quiz question\n"
-                    "/streak — Show your daily save streak\n"
+                    "Review & Reminders\n"
+                    "/remind <time> <message> — Set a reminder (e.g. /remind 2h Review ML notes)\n"
+                    "/remind <time> <item_id> — Remind yourself of an item (e.g. /remind tomorrow 123)\n"
+                    "/quiz — Start a due quiz question\n"
+                    "/streak — Show your daily streak\n"
                     "/stats — View your knowledge stats\n\n"
-                    "💡 Tip: Forward me any link, document, text, voice note, or image and I will save it automatically!"
+                    "Forward any link, PDF, text, voice note, or image to save it."
                 )
                 background_tasks.add_task(send_telegram_ack, chat_id, help_msg)
                 logger.info("Processed /help for chat_id %s", chat_id)
@@ -1356,9 +1360,9 @@ async def telegram_webhook(
                     await db.commit()
                     
                 if new_status:
-                    digest_msg = "📬 Daily digest enabled! You will receive morning summaries at 08:00 AM local time."
+                    digest_msg = "Daily digest enabled (08:00 local time)."
                 else:
-                    digest_msg = "📬 Daily digest disabled. You will no longer receive morning summaries."
+                    digest_msg = "Daily digest disabled."
                     
                 background_tasks.add_task(send_telegram_ack, chat_id, digest_msg)
                 logger.info("Processed /digest for chat_id %s, set to %s", chat_id, new_status)
@@ -1594,7 +1598,7 @@ async def telegram_webhook(
             from backend.worker import notify_new_task
             background_tasks.add_task(notify_new_task)
             
-            ack_msg = "Got it! Summarizing and adding to your graph..."
+            ack_msg = "Got it — processing and saving to your graph."
             background_tasks.add_task(send_telegram_ack, chat_id, ack_msg, None, message.get("message_id"))
             return {"status": "ok", "detail": "onboarding_task_queued"}
 

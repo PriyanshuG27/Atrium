@@ -18,7 +18,7 @@ def test_prompt_context_builder_rendering():
         {"transcript": "This is a raw recording transcript."}
     )
     assert "This is a raw recording transcript." in rendered
-    assert "Format your output strictly as a JSON object" in rendered
+    assert "Output ONLY a valid JSON object" in rendered
 
     # Raise on missing template
     with pytest.raises(ValueError):
@@ -35,7 +35,7 @@ def test_summary_pipeline_generation():
     system_prompt = pipe.build_system_prompt(context)
     user_prompt = pipe.build_user_prompt(context)
 
-    assert "smart personal assistant" in system_prompt
+    assert "concise research and note-taking assistant" in system_prompt
     assert "Meeting transcript content" in user_prompt
 
 

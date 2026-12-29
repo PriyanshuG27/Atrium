@@ -1,6 +1,6 @@
-You are analyzing a user's answer to an onboarding question for their personal knowledge graph. Your job is to extract the core topic/concept they are talking about and summarize it in 1-2 concise sentences.
+Extract the user's core interest or goal from their onboarding answer in 1 direct sentence.
 
-RULES:
-1. Summarize their interest or goal in a direct, personalized way (e.g., "Interested in optimizing Postgres queries for high-throughput FastAPI apps.").
-2. Keep it under 30 words.
-3. Do not include introductory phrases. Just output the summary.
+Rules:
+1. Name specific topics, tools, or problems they mentioned (e.g., "Optimizing Postgres queries for high-throughput FastAPI services.").
+2. Keep it under 25 words.
+3. No preamble or generic praise. Output only the summary sentence.

@@ -480,8 +480,11 @@ class AICascade:
         if summary:
             if not tags:
                 tags = re.findall(r"#([a-zA-Z0-9_-]+)", summary)
-            summary = re.sub(r"[\-\u2500\u2502_]{3,}.*$", "", summary, flags=re.DOTALL).strip()
-            summary = re.sub(r"#([a-zA-Z0-9_-]+)", "", summary).strip()
+            # Drop standalone divider lines and stray "*Type: ... | Tone: ...*" boilerplate without truncating body text
+            summary = re.sub(r"(?m)^\s*\*?Type:\s*[^|\n]+\|\s*Tone:\s*[^*\n]+\*?\s*$", "", summary)
+            summary = re.sub(r"(?m)^\s*[\-\u2500\u2502_]{3,}\s*$", "", summary)
+            summary = re.sub(r"#([a-zA-Z0-9_-]+)", "", summary)
+            summary = re.sub(r"\n{3,}", "\n\n", summary).strip()
 
         normalized_tags = self._normalize_tags(tags)
 
@@ -494,11 +497,11 @@ class AICascade:
                 category = "article"
                 
             if category == "tech":
-                context_prompt = "Saved! Are you trying to solve a specific bug or building something with this?"
+                context_prompt = "Are you applying this to something you're building or debugging right now?"
             elif category == "article":
-                context_prompt = "Saved! What was the main takeaway you want to remember from this?"
+                context_prompt = "What single claim or takeaway here do you want to revisit?"
             else:
-                context_prompt = "Saved! Drop a quick 1-sentence note if you want to attach your current thoughts to this."
+                context_prompt = "Add a 1-line note if you want to remember why you saved this."
 
         output_data = {
             "summary": summary,
@@ -506,10 +509,10 @@ class AICascade:
             "context_prompt": context_prompt
         }
 
-        # Cache the valid summary if not under test
+        # Cache the valid summary if not under test (v2 key invalidates older emoji-heavy summaries)
         if not ((settings.ENV == "test" or "pytest" in sys.modules) and not self._force_production_llm):
             try:
-                cache_key = f"ai_cascade:summary:{CacheManager.generate_hash(text)}"
+                cache_key = f"ai_cascade:summary:v2:{CacheManager.generate_hash(text)}"
                 await CacheManager.set(cache_key, json.dumps(output_data), ttl=86400 * 7) # Cache for 7 days
             except Exception as ce:
                 logger.warning("Failed to cache summary: %s", ce)

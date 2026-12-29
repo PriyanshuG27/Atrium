@@ -383,3 +383,90 @@ async def test_process_batch_with_deferred_replies(monkeypatch):
     
     # Verify that the deferred reply key was deleted
     mock_redis.delete.assert_any_call("deferred_replies:7732257445:122")
+
+
+def test_format_telegram_html_strips_slop_and_preserves_code():
+    """Verify format_telegram_html strips boilerplate headers/rules, converts bullets, and leaves code intact."""
+    from backend.worker import format_telegram_html
+
+    raw = (
+        "📝 FastAPI Async Guide\n\n"
+        "*Type: Tech Doc | Tone: Technical*\n\n"
+        "### 🌟 How it works\n"
+        "- Runs ASGI handlers with Pydantic validation.\n"
+        "* Offloads sync routes to a threadpool.\n"
+        "---\n"
+        "**Usage**\n"
+        "```python\n"
+        "# comment *not italic*\n"
+        "def fn(a_b): return a_b * 2\n"
+        "```\n"
+        "Use `my_func(x)` with **unclosed bold.\n"
+        "See https://example.com/a_b_c?foo=1&bar=2\n\n"
+        "────────────\n"
+        "#fastapi  #python\n\n"
+        "Saved."
+    )
+
+    out = format_telegram_html(raw)
+    assert out.startswith("📝 <b>FastAPI Async Guide</b>")
+    assert "Type: Tech Doc" not in out
+    assert "<b>How it works</b>" in out
+    assert "🌟" not in out
+    assert "###" not in out
+    assert "• Runs ASGI handlers with Pydantic validation." in out
+    assert "• Offloads sync routes to a threadpool." in out
+    assert "\n---\n" not in out
+    assert "<b>Usage</b>" in out
+    assert "<pre><code># comment *not italic*\ndef fn(a_b): return a_b * 2</code></pre>" in out
+    assert "<code>my_func(x)</code>" in out
+    assert "**unclosed bold." in out
+    assert "<b>unclosed" not in out
+    assert "https://example.com/a_b_c?foo=1&amp;bar=2" in out
+    assert "────────────" in out
+
+
+@pytest.mark.asyncio
+async def test_send_telegram_message_retries_plaintext_on_400(monkeypatch):
+    """Verify send_telegram_message falls back to plain text when Telegram rejects HTML with 400."""
+    from backend.worker import send_telegram_message
+    import httpx
+
+    calls = []
+
+    async def mock_post(self, url, json=None, **kwargs):
+        calls.append(json)
+        req = httpx.Request("POST", url)
+        if len(calls) == 1:
+            return httpx.Response(400, json={"ok": False, "description": "Bad Request: can't parse entities"}, request=req)
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 555}}, request=req)
+
+    monkeypatch.setattr("httpx.AsyncClient.post", mock_post)
+
+    msg_id = await send_telegram_message("12345", "📝 Title\n\nBody text")
+    assert msg_id == 555
+    assert len(calls) == 2
+    assert calls[0]["parse_mode"] == "HTML"
+    assert "parse_mode" not in calls[1]
+    assert calls[1]["text"] == "📝 Title\n\nBody text"
+
+
+@pytest.mark.asyncio
+async def test_facade_summarise_does_not_truncate_after_horizontal_rule():
+    """Verify summarise strips standalone '---' without dropping the rest of the summary."""
+    from backend.services.ai_cascade import AICascade
+
+    cascade = AICascade()
+    cascade._force_production_llm = True
+    cascade._run_summary_cascade = mock.AsyncMock(
+        return_value="*Type: Tech | Tone: Neutral*\n\nOpening line.\n\n---\n\nKept section."
+    )
+    cascade._generate_tags_and_question_llm = mock.AsyncMock(
+        return_value={"tags": ["python"], "context_prompt": "How will you use this?"}
+    )
+
+    res = await cascade.summarise("Some input text")
+    assert "Type: Tech" not in res["summary"]
+    assert "Opening line." in res["summary"]
+    assert "Kept section." in res["summary"]
+    assert "---" not in res["summary"]

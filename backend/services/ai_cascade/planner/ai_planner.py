@@ -61,7 +61,7 @@ class AIPlanner:
             task=task,
             pipeline=pipeline_name,
             providers=providers,
-            prompt_version="v1.0",
+            prompt_version="v2.0",
             schema_version="1.0",
             retry_policy=retry_policy,
             cache_policy=cache_policy,

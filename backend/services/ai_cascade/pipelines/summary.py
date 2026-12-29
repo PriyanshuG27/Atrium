@@ -4,23 +4,23 @@ from backend.services.ai_cascade.registry.model_registry import ModelCapability
 from backend.services.ai_cascade.pipelines.base import BasePipeline
 from backend.services.ai_cascade.pipelines.context_builder import prompt_context_builder
 
-# Mood definitions from the legacy spec for context question prompting
+# Mood definitions for context question prompting
 MOODS = {
     "curiosity": {
-        "description": "Ask about what specific detail in the content grabbed the user's attention.",
-        "example": "This caught my eye — what made you save Kobe's daily practice routine today?"
+        "description": "Ask which specific detail, claim, or example in the content caught their attention.",
+        "example": "Which part of Kobe's practice routine stood out most?"
     },
     "friction": {
-        "description": "Ask if they agree with the author, or if they have doubts/conflicting thoughts about it.",
-        "example": "Is this something you fully agree with, or do you have some doubts about their approach?"
+        "description": "Ask what they disagree with, doubt, or want to pressure-test in the author's claim.",
+        "example": "Where do you disagree with their approach?"
     },
     "future": {
-        "description": "Ask how they plan to apply or reference this content in the future.",
-        "example": "What are you planning to build or change using this guide?"
+        "description": "Ask how or where they plan to apply this specific item.",
+        "example": "Where do you plan to apply this first?"
     },
     "timing": {
-        "description": "Ask about the situational context or trigger that led them to save it right now.",
-        "example": "What was happening in your workday when you felt the need to save this?"
+        "description": "Ask what specific task or problem triggered saving this right now.",
+        "example": "What were you working on when you saved this?"
     }
 }
 
@@ -35,7 +35,11 @@ class SummaryPipeline(BasePipeline):
         return [ModelCapability.TEXT_GENERATION, ModelCapability.STRUCTURED_JSON]
 
     def build_system_prompt(self, context: PipelineContext) -> str:
-        return "You are Recall, a smart personal assistant designed to analyze transcripts and extract structure."
+        return (
+            "You are Recall, a concise research and note-taking assistant. "
+            "Extract concrete facts, structure, names, and numbers with zero fluff, emojis, or hype. "
+            "Follow the requested JSON schema strictly."
+        )
 
     def build_user_prompt(self, context: PipelineContext) -> str:
         mood_category = context.metadata.get("mood_category")
@@ -43,11 +47,11 @@ class SummaryPipeline(BasePipeline):
         if mood_category and mood_category in MOODS:
             mood_info = MOODS[mood_category]
             mood_instruction = (
-                f"You MUST generate the 'context_prompt' question strictly matching the following angle/mood:\n"
-                f"Mood Category: {mood_category}\n"
-                f"Angle/Definition: {mood_info['description']}\n"
-                f"Example style: {mood_info['example']}\n"
-                f"Ensure the generated question is conversational, exactly 1 sentence, and directly tailored to the saved content."
+                f"Generate 'context_prompt' matching this angle:\n"
+                f"Mood: {mood_category}\n"
+                f"Focus: {mood_info['description']}\n"
+                f"Style: {mood_info['example']}\n"
+                f"Keep it to 1 direct sentence under 18 words, anchored to a specific detail in the content."
             )
 
         return prompt_context_builder.build_prompt(
